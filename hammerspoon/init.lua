@@ -11,13 +11,33 @@ end
 hs.hotkey.bind({ 'cmd' }, 10, nextWindow)
 hs.hotkey.bind({ 'cmd' }, 50, nextWindow)
 
--- cmd+alt+0: every visible window fills its screen, GAP px off each edge.
+-- Placement, GAP px off each edge and between halves.
 local GAP = 8
-hs.hotkey.bind({ 'cmd', 'alt' }, '0', function()
-  for _, w in ipairs(hs.window.visibleWindows()) do
-    if w:isStandard() then
-      local f = w:screen():frame()
-      w:setFrame({ x = f.x + GAP, y = f.y + GAP, w = f.w - 2 * GAP, h = f.h - 2 * GAP }, 0)
-    end
-  end
+
+local function full(f)
+  return { x = f.x + GAP, y = f.y + GAP, w = f.w - 2 * GAP, h = f.h - 2 * GAP }
+end
+
+local function left(f)
+  return { x = f.x + GAP, y = f.y + GAP, w = (f.w - 3 * GAP) / 2, h = f.h - 2 * GAP }
+end
+
+local function right(f)
+  local w = (f.w - 3 * GAP) / 2
+  return { x = f.x + 2 * GAP + w, y = f.y + GAP, w = w, h = f.h - 2 * GAP }
+end
+
+local function place(w, rect)
+  if w and w:isStandard() then w:setFrame(rect(w:screen():frame()), 0) end
+end
+
+local function focused(rect)
+  return function() place(hs.window.focusedWindow(), rect) end
+end
+
+hs.hotkey.bind({ 'cmd', 'alt' }, '-', focused(left))
+hs.hotkey.bind({ 'cmd', 'alt' }, '=', focused(right))
+hs.hotkey.bind({ 'cmd', 'alt' }, '0', focused(full))
+hs.hotkey.bind({ 'ctrl', 'cmd', 'alt' }, '0', function()
+  for _, w in ipairs(hs.window.visibleWindows()) do place(w, full) end
 end)

@@ -234,7 +234,6 @@ dock_folder() {
 defaults write com.apple.dock persistent-apps -array
 for app in \
   "/System/Applications/Apps.app" \
-  "/System/Cryptexes/App/System/Applications/Safari.app" \
   "/System/Applications/Notes.app" \
   "/System/Applications/Music.app" \
   "/System/Applications/Calculator.app"; do
