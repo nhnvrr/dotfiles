@@ -1,0 +1,10 @@
+# Print the active AWS profile and region.
+# Same order as the AWS CLI: environment first, then the profile in ~/.aws/config.
+
+local region=${AWS_REGION:-$AWS_DEFAULT_REGION}
+if [[ -z $region && -r $HOME/.aws/config ]]; then
+  region=$(awk -v p="[profile $AWS_PROFILE]" \
+    '$0==p{f=1;next} /^\[/{f=0} f&&$1=="region"{print $3;exit}' "$HOME/.aws/config")
+fi
+print "profile: ${AWS_PROFILE:-(none)}"
+print "region:  ${region:-(none)}"

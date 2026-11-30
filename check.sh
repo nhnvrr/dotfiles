@@ -28,11 +28,6 @@ check "bootstrap.sh"          bash -n "$DIR/bootstrap.sh"
 check "zsh/zshrc"             zsh -n "$DIR/zsh/zshrc"
 check "zsh/zshenv"            zsh -n "$DIR/zsh/zshenv"
 for f in "$DIR"/zsh/functions/*; do check "zsh/functions/$(basename "$f")" zsh -n "$f"; done
-check "fish/config.fish"      fish -n "$DIR/fish/config.fish"
-check "fish/conf.d/mise-activate.fish" fish -n "$DIR/fish/conf.d/mise-activate.fish"
-for f in "$DIR"/fish/functions/*.fish; do check "fish/functions/$(basename "$f")" fish -n "$f"; done
-check "fish starts interactive" fish -i -c exit
-check "bobthefish cloned"     test -f "$HOME/.local/share/bobthefish/functions/fish_prompt.fish"
 check "starship/starship.toml" env STARSHIP_CONFIG="$DIR/starship/starship.toml" starship print-config
 # The cask puts no `ghostty` on PATH; the binary inside the bundle has the CLI.
 check "ghostty/config"        /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config --config-file="$DIR/ghostty/config"
@@ -76,9 +71,6 @@ echo "Symlinks"
 linked zsh/zshenv               "$HOME/.zshenv"
 linked zsh/zshrc                "$HOME/.zshrc"
 linked zsh/functions            "$HOME/.config/zsh/functions"
-linked fish/config.fish         "$HOME/.config/fish/config.fish"
-linked fish/functions           "$HOME/.config/fish/functions"
-linked fish/conf.d/mise-activate.fish "$HOME/.config/fish/conf.d/mise-activate.fish"
 linked starship/starship.toml   "$HOME/.config/starship.toml"
 linked ghostty                  "$HOME/.config/ghostty"
 linked vscode/settings.json     "$HOME/Library/Application Support/Code/User/settings.json"

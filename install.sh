@@ -44,7 +44,7 @@ ensure_brew() {
 link_file() {
   local src="$1" dst="$2"
   mkdir -p "$(dirname "${dst}")"
-  # A linked parent (an old ~/.config/fish -> repo) makes dst the repo file
+  # A linked parent (an old ~/.config/<app> -> repo) makes dst the repo file
   # itself: the backup would move it away and the link would point at itself.
   if [[ "$(cd "$(dirname "${dst}")" && pwd -P)" == "$(cd "$(dirname "${src}")" && pwd -P)" ]]; then
     echo "  ${dst} resolves into the repo through a symlinked parent; remove that link and rerun."
@@ -127,25 +127,12 @@ fi
 echo "Preparing Go workspace..."
 mkdir -p "${HOME}/Develop/go/bin"
 
-echo "Installing the bobthefish fish prompt..."
-# No plugin manager: a pinned clone that config.fish adds to fish_function_path.
-BOB_DIR="${HOME}/.local/share/bobthefish"
-BOB_REV="72a89d424644d087c182843a48fbf0a43c796f31"
-[[ -d "${BOB_DIR}/.git" ]] || git clone -q https://github.com/oh-my-fish/theme-bobthefish "${BOB_DIR}"
-git -C "${BOB_DIR}" fetch -q origin && git -C "${BOB_DIR}" checkout -q "${BOB_REV}"
-
 echo "Linking config files..."
 link_file "${CONFIG_DIR}/zsh/zshenv" "${HOME}/.zshenv"
 link_file "${CONFIG_DIR}/zsh/zshrc" "${HOME}/.zshrc"
 link_file "${CONFIG_DIR}/zsh/functions" "${HOME}/.config/zsh/functions"
-# Older setups linked the whole dir; link_file needs a real one.
-[[ -L "${HOME}/.config/fish" ]] && rm "${HOME}/.config/fish"
-link_file "${CONFIG_DIR}/fish/config.fish" "${HOME}/.config/fish/config.fish"
-# Not the whole dir: fish writes fish_variables into ~/.config/fish.
-link_file "${CONFIG_DIR}/fish/functions" "${HOME}/.config/fish/functions"
-link_file "${CONFIG_DIR}/fish/conf.d/mise-activate.fish" "${HOME}/.config/fish/conf.d/mise-activate.fish"
 link_file "${CONFIG_DIR}/starship/starship.toml" "${HOME}/.config/starship.toml"
-mkdir -p "${HOME}/.local/state/zsh" "${HOME}/.cache/zsh" "${HOME}/.cache/fish"
+mkdir -p "${HOME}/.local/state/zsh" "${HOME}/.cache/zsh"
 # compinit refuses the zsh-completions symlinks while share/ is group-writable.
 chmod go-w /opt/homebrew/share
 link_file "${CONFIG_DIR}/ghostty" "${HOME}/.config/ghostty"
@@ -300,7 +287,7 @@ link_file "${CONFIG_DIR}/rex/shortcuts.json" "${HOME}/Library/Application Suppor
 killall Finder 2>/dev/null || true
 killall SystemUIServer 2>/dev/null || true
 
-SHELL_BIN="/opt/homebrew/bin/fish"
+SHELL_BIN="/bin/zsh"
 # chsh refuses a shell that is not listed in /etc/shells.
 grep -qx "${SHELL_BIN}" /etc/shells || echo "${SHELL_BIN}" | sudo tee -a /etc/shells >/dev/null
 LOGIN_SHELL="$(dscl . -read "/Users/${USER}" UserShell 2>/dev/null | awk '{print $2}')"

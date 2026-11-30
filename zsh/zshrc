@@ -1,8 +1,9 @@
 # Interactive zsh. Environment and $PATH live in zshenv.
 #
-# Load order matters three times in this file, and each is marked below:
+# Load order matters in this file, and each is marked below:
 #   - the cursor-shape widgets are defined BEFORE starship, which wraps them.
 #   - mise activates after fzf and before starship: it prepends to $PATH.
+#   - the transient prompt goes right after starship: it saves starship's PROMPT.
 #   - fzf-tab sources after compinit and before zsh-autosuggestions.
 #   - zsh-syntax-highlighting sources LAST of all; it wraps every widget that
 #     exists at the time, so anything binding keys after it is not highlighted.
@@ -147,6 +148,7 @@ export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
 # ANSI slots only, so fzf follows mate-dark/mate-light like Starship does.
 export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border=rounded --color=16,fg:-1,bg:-1,fg+:-1,bg+:8,hl:3,hl+:3:bold,prompt:1,pointer:1,marker:1,spinner:3,info:8,header:4,border:8,separator:8,scrollbar:8,label:8'
 export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always --line-range :200 {}'"
+export FZF_ALT_C_OPTS="--preview 'ls -1 {}'"
 export FZF_CTRL_R_OPTS='--exact'
 source <(fzf --zsh)
 
@@ -181,8 +183,22 @@ add-zsh-hook chpwd _nvm_auto
 # Both go through _cached_init (defined in the completion section).
 # mise after fzf and the nvm paths: it prepends. node is not a mise tool here,
 # so mise never puts a node ahead of nvm's.
-_cached_init mise mise activate zsh
+# Shims, not the hook: the hook runs `mise hook-env` on every prompt (~30ms).
+# Versions still switch per directory; `[env]` in a mise.toml is not loaded.
+_cached_init mise mise activate zsh --shims
 _cached_init starship starship init zsh --print-full-init
+
+# Transient prompt: once a command runs, its prompt collapses to ❯ in the
+# scrollback. Starship sets PROMPT once at init, so it is restored per prompt.
+_full_prompt=$PROMPT _full_rprompt=$RPROMPT
+function _transient_prompt {
+  PROMPT='%(?.%F{green}.%F{red})❯%f ' RPROMPT=''
+  zle .reset-prompt
+}
+function _restore_prompt { PROMPT=$_full_prompt RPROMPT=$_full_rprompt }
+autoload -Uz add-zle-hook-widget
+add-zle-hook-widget line-finish _transient_prompt
+add-zsh-hook precmd _restore_prompt
 
 # --- zsh extras -------------------------------------------------------------
 # No plugin manager: all three are brew formulas.
@@ -197,7 +213,11 @@ zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -1 $realpath'
 
 source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 bindkey '^ ' autosuggest-accept
+bindkey '^F' forward-word
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+
+# `z <part>` jumps to the best-ranked dir, `zi` picks one in fzf.
+(( $+commands[zoxide] )) && _cached_init zoxide zoxide init zsh
 
 # Strictly last: it wraps the widgets that exist when it loads.
 source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

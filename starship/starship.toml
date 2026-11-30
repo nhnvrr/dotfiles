@@ -1,10 +1,11 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
-format = """$shell$directory($git_branch$git_commit$git_state$git_status$git_metrics )\
-$status$jobs$nodejs$bun$golang$rust$python$terraform$kubernetes$docker_context$hostname\
+format = """$shell$username$hostname$directory($git_branch$git_commit$git_state$git_status$git_metrics )\
+$status$jobs$nodejs$bun$deno$golang$rust$python$ruby$lua$terraform$helm$kubernetes$docker_context$container\
 $line_break$character"""
 right_format = '$aws$cmd_duration$time'
 add_newline = true
+continuation_prompt = '[∙](bright-black) '
 command_timeout = 300
 scan_timeout = 10
 
@@ -21,7 +22,6 @@ format = '[$path]($style)[$read_only]($read_only_style) '
 [shell]
 disabled = false
 zsh_indicator = ''
-fish_indicator = '\[fish\] '
 bash_indicator = '\[bash\] '
 unknown_indicator = '\[sh\] '
 style = 'bold yellow'
@@ -55,8 +55,9 @@ format = '\[[$state( $progress_current/$progress_total)]($style)\]'
 [git_status]
 ignore_submodules = true
 style = 'bright-black'
-format = '([\[](bright-black)$conflicted$stashed$deleted$renamed$modified$staged$untracked$ahead_behind[\]](bright-black))'
+format = '([\[](bright-black)$conflicted$stashed$deleted$renamed$modified$typechanged$staged$untracked$ahead_behind[\]](bright-black))'
 conflicted = '[=${count}](red)'
+typechanged = '[~${count}](yellow)'
 stashed = '[\$${count}](cyan)'
 deleted = '[✘${count}](red)'
 renamed = '[»${count}](yellow)'
@@ -87,10 +88,14 @@ not_executable_symbol = '✘'
 pipestatus = true
 pipestatus_separator = '[|](bright-black)'
 format = '\[[$symbol$status]($style)\]'
+pipestatus_segment_format = '[$symbol$status]($style)'
 pipestatus_format = '\[[$pipestatus]($style)[ => $int]($style)\]'
 
 [cmd_duration]
 min_time = 2000
+# macOS notification when something long finishes while the terminal is in the back.
+show_notifications = true
+min_time_to_notify = 60000
 style = 'bright-cyan'
 format = '\[[󰅐 $duration]($style)\]'
 
@@ -100,10 +105,22 @@ style = 'blue'
 number_threshold = 1
 format = '\[[$symbol$number]($style)\]'
 
+# Only over ssh or as root; locally both are noise.
+[username]
+show_always = false
+style_user = 'yellow'
+style_root = 'bold red'
+format = '[$user]($style)'
+
 [hostname]
 ssh_only = true
 style = 'red'
-format = '\[[@$hostname]($style)\]'
+format = '[@$hostname]($style) '
+
+[container]
+symbol = '󰏖 '
+style = 'red'
+format = '\[[$symbol$name]($style)\]'
 
 [nodejs]
 detect_files = ['package.json', '.node-version', '.nvmrc']
@@ -130,6 +147,26 @@ format = '\[[$symbol($version)]($style)\]'
 symbol = '󰌠 '
 style = 'bright-yellow'
 format = '\[[$symbol($version)(\($virtualenv\))]($style)\]'
+
+[deno]
+symbol = ' '
+style = 'green'
+format = '\[[$symbol($version)]($style)\]'
+
+[ruby]
+symbol = ' '
+style = 'red'
+format = '\[[$symbol($version)]($style)\]'
+
+[lua]
+symbol = '󰢱 '
+style = 'blue'
+format = '\[[$symbol($version)]($style)\]'
+
+[helm]
+symbol = '󰠳 '
+style = 'bright-blue'
+format = '\[[$symbol($version)]($style)\]'
 
 [terraform]
 symbol = '󱁢 '

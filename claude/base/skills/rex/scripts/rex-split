@@ -5,7 +5,7 @@
 #   rex-split [right|left|above|below] [--ratio N] [--label L] [-s SESSION] [-b BLOCK] -- <cmd...>
 #
 # Defaults: right, 40%, label = first word of the command, current session/block,
-# cwd = $PWD. The command runs inside `fish -c` because interactive programs
+# cwd = $PWD. The command runs inside `zsh -c` because interactive programs
 # launched bare by `rex run` (psql, for one) exit immediately.
 set -euo pipefail
 
@@ -32,10 +32,10 @@ done
 rex=rex
 command -v rex >/dev/null 2>&1 || rex="/Applications/Rex Beta.app/Contents/Helpers/Rex Server.app/Contents/MacOS/rex"
 
-# Re-quote the command so fish sees it exactly as given.
+# Re-quote the command so zsh sees it exactly as given.
 cmd=$(printf '%q ' "$@")
 
 args=(-s "$session" --split="$dir" --ratio "$ratio" --keep-open --label "$label" -c "$PWD" --json)
 [ -n "$block" ] && args+=(-b "$block")
 
-exec "$rex" run "${args[@]}" -- fish -c "$cmd"
+exec "$rex" run "${args[@]}" -- zsh -c "$cmd"

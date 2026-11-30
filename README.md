@@ -1,6 +1,6 @@
 # dotfiles
 
-macOS. Chrome, Ghostty, fish, zsh, vim, nvim, VS Code, TablePlus. Nothing else is configured here.
+macOS. Chrome, Ghostty, zsh, vim, nvim, VS Code, TablePlus. Nothing else is configured here.
 
 ## Install
 
@@ -17,7 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/nhnvrr/dotfiles/main/bootstrap.sh |
 ./check.sh                # validates configs and symlinks without changing anything
 ```
 
-Idempotent. It installs Homebrew and applies the [`Brewfile`](./Brewfile), installs the runtimes pinned in [`mise/config.toml`](./mise/config.toml) and node 24 through nvm, generates an `ed25519` SSH key and registers it with the Keychain, symlinks the files listed below, applies a few macOS defaults (key repeat, Finder, screenshots, reduced transparency, tinted glass and Low Power Mode, the Dock reset to factory defaults) and makes fish the login shell.
+Idempotent. It installs Homebrew and applies the [`Brewfile`](./Brewfile), installs the runtimes pinned in [`mise/config.toml`](./mise/config.toml) and node 24 through nvm, generates an `ed25519` SSH key and registers it with the Keychain, symlinks the files listed below, applies a few macOS defaults (key repeat, Finder, screenshots, reduced transparency, tinted glass and Low Power Mode, the Dock reset to factory defaults) and makes zsh the login shell.
 
 Then, by hand:
 
@@ -41,8 +41,7 @@ Then, by hand:
 | Agents    | Rex — one session per worktree; Mate themes ([`rex/themes.json`](./rex/themes.json)), font and layout written to its preferences by `install.sh`, shortcuts linked. The app itself is a manual install, no cask | [`rex/`](./rex)                          |
 | Dock      | always visible, no magnification, no recent apps; the app and folder list is rebuilt from scratch by `install.sh`, so anything pinned by hand is dropped on the next run | [`install.sh`](./install.sh)             |
 | Windows   | Hammerspoon — cmd+§ and cmd+` cycle the front app's windows on either keyboard | [`hammerspoon/`](./hammerspoon)          |
-| Shell     | fish (login shell and terminal), [bobthefish](https://github.com/oh-my-fish/theme-bobthefish) prompt in the terminal's colours (pinned clone, no plugin manager) on one line, with the k8s context and a transient `❯` in the scrollback, vi mode; `awsp` prints the AWS profile and region; tab opens fish completions in fzf, ctrl-r / ctrl-t / alt-c are fzf | [`fish/`](./fish) |
-| Shell (also) | zsh stays configured as the fallback, with the [Starship](https://starship.rs) prompt | [`zsh/`](./zsh), [`starship/`](./starship) |
+| Shell     | zsh (login shell), [Starship](https://starship.rs) prompt with a transient `❯` in the scrollback, vi mode, autosuggestions and syntax highlighting, tab opens completions in fzf (fzf-tab), ctrl-r / ctrl-t / alt-c are fzf, `z` / `zi` jump with zoxide, `awsp` prints the AWS profile and region; no plugin manager, all brew formulas | [`zsh/`](./zsh), [`starship/`](./starship) |
 | Database  | TablePlus; `psql`, `pgcli` (vi mode, mate colours), `redis-cli` in the terminal        | [`pgcli/config`](./pgcli/config)         |
 | Runtimes  | nvm for node (`.nvmrc` switches on `cd`); mise for everything else                     | [`mise/config.toml`](./mise/config.toml) |
 | Questions | `? <question>` — one-off, read-only Claude                                              | [`zsh/functions/ask`](./zsh/functions/ask) |
@@ -137,12 +136,9 @@ defaults write NSGlobalDomain KeyRepeat -int 2                       # 30 ms bet
 
 - **Git is not managed here.** `~/.gitconfig`, `~/.config/git/ignore` and `allowed_signers` are per-machine files, written by hand. Same caveat for VS Code: a setting changed in the UI edits `vscode/settings.json`, and Settings Sync, if left on, syncs that same file.
 - **`brew bundle cleanup` uninstalls anything not in the Brewfile.** Deleting a line is how you uninstall.
-- **`.zshrc` has a load order.** The cursor-shape widgets go before `starship init` (it wraps them), `mise activate` goes after the PATH is final (it prepends), `fzf-tab` goes after `compinit` and before `zsh-autosuggestions`, and `zsh-syntax-highlighting` goes last of all (it only highlights widgets that already exist).
+- **`.zshrc` has a load order.** The cursor-shape widgets go before `starship init` (it wraps them), `mise activate` goes after the PATH is final (it prepends), the transient prompt goes right after `starship init` (it saves starship's `PROMPT`), `fzf-tab` goes after `compinit` and before `zsh-autosuggestions`, and `zsh-syntax-highlighting` goes last of all (it only highlights widgets that already exist).
 - **nvm is loaded lazily.** `zshenv` puts the `default` node on `$PATH` by reading `~/.nvm/alias/default`; `nvm.sh` itself (about 60 ms) is sourced the first time `nvm`, `node`, `npm` or `npx` run, or on `cd` into a directory with a `.nvmrc`. Non-interactive shells only ever see the default version.
-- **The fish git segment replaces bobthefish internals** (`__bobthefish_prompt_git`, `__bobthefish_git_project_dir`, in `fish/config.fish`). After bumping `BOB_REV` in `install.sh`, check that the prompt still renders.
-- **nvm is bash-only, so fish does not use it to switch.** `fish/config.fish` puts the node from `.nvmrc` (or the default alias) on `$PATH` on every `cd`, straight from `~/.nvm/versions`. `nvm install` works through bash; `nvm use` changes nothing in fish.
-- **fish is not a POSIX shell.** It is the login shell, so anything that runs `$SHELL -c '…'` gets fish syntax. `&&`, `$(…)` and `VAR=x cmd` work; heredocs, `[[ ]]` and `if …; then … fi` do not. `ssh this-mac '…'` is the usual case; run `zsh -c` explicitly when a script needs sh syntax.
-- **mise runs as shims in fish, not as a hook.** `fish/conf.d/mise-activate.fish` shadows Homebrew's activation, which ran `mise hook-env` on every prompt. Versions still switch per directory through the shims; `[env]` sections in a `mise.toml` are not loaded in fish.
+- **mise runs as shims, not as a hook.** `mise activate zsh --shims` skips the `mise hook-env` the hook ran on every prompt. Versions still switch per directory through the shims; `[env]` sections in a `mise.toml` are not loaded.
 - **node is not a mise tool**, and `.nvmrc` is excluded from `idiomatic_version_file_enable_tools`. Listing it again would put mise's node ahead of nvm's.
 - **`~/.aws/config` has no `[default]` profile on purpose.** `AWS_PROFILE` follows the directory: `work` under `~/Work`, `personal` everywhere else, re-evaluated on every `cd`.
 - **The font's family is `IoskeleyMonoTerm Nerd Font Mono`**, not its filename. The Brewfile installs the `font-ioskeley-mono-term-nerd-font` cask; the plain `font-ioskeley-mono` cask has no Term cut. A family CoreText cannot find falls back to Menlo silently.

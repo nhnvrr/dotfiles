@@ -79,11 +79,11 @@ rex-split [right|left|above|below] [--ratio N] [--label L] -- <cmd...>
 rex window new -s <session> <label> -c <cwd> --keep-open -- <cmd...>
 
 # split next to a block in another session
-rex run -s <session> --split=right --ratio 40 [-b <block>] -c <cwd> --keep-open -- fish -c '<cmd>'
+rex run -s <session> --split=right --ratio 40 [-b <block>] -c <cwd> --keep-open -- zsh -c '<cmd>'
 ```
 
 `rex-split` (also on PATH via `~/.local/bin`) defaults to right, 40%, the current
-session/block and `$PWD`, and wraps the command in `fish -c`: interactive programs such as
+session/block and `$PWD`, and wraps the command in `zsh -c`: interactive programs such as
 `psql` launched bare by `rex run` exit at once. Default direction when the user does not say
 is **right**.
 
