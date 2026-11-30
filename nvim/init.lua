@@ -1,4 +1,6 @@
+vim.loader.enable()
 vim.g.mapleader = ' '
+vim.g.maplocalleader = ' '
 -- neo-tree replaces netrw; it must be off before any plugin loads.
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
@@ -60,44 +62,48 @@ vim.cmd.colorscheme('mate')
 -- Icons first: fzf-lua and neo-tree look them up at setup.
 require('mini.icons').setup()
 MiniIcons.mock_nvim_web_devicons()
-local dim = vim.o.background == 'dark' and 248 or 8
-require('lualine').setup({
-  options = {
-    theme = 'mate',
-    section_separators = '',
-    component_separators = '',
-    globalstatus = true,
-  },
-  sections = {
-    lualine_a = { 'mode' },
-    lualine_b = {
-      'branch',
-      {
-        'diff',
-        source = function()
-          local d = vim.b.gitsigns_status_dict
-          if d then return { added = d.added, modified = d.changed, removed = d.removed } end
-        end,
-        diff_color = { added = { fg = 2 }, modified = { fg = 3 }, removed = { fg = 9 } },
-      },
-      {
-        'diagnostics',
-        sources = { 'nvim_diagnostic' },
-        diagnostics_color = {
-          error = { fg = 9 }, warn = { fg = 3 }, info = { fg = 6 }, hint = { fg = dim },
+-- Not needed for the first frame: the statusline stays blank until lualine is up.
+vim.o.statusline = ' '
+vim.schedule(function()
+  local dim = vim.o.background == 'dark' and 248 or 8
+  require('lualine').setup({
+    options = {
+      theme = 'mate',
+      section_separators = '',
+      component_separators = '',
+      globalstatus = true,
+    },
+    sections = {
+      lualine_a = { 'mode' },
+      lualine_b = {
+        'branch',
+        {
+          'diff',
+          source = function()
+            local d = vim.b.gitsigns_status_dict
+            if d then return { added = d.added, modified = d.changed, removed = d.removed } end
+          end,
+          diff_color = { added = { fg = 2 }, modified = { fg = 3 }, removed = { fg = 9 } },
+        },
+        {
+          'diagnostics',
+          sources = { 'nvim_diagnostic' },
+          diagnostics_color = {
+            error = { fg = 9 }, warn = { fg = 3 }, info = { fg = 6 }, hint = { fg = dim },
+          },
         },
       },
+      lualine_c = { { 'filename', path = 1 } },
+      lualine_x = { 'lsp_status', { 'filetype', colored = false } },
+      lualine_y = { 'progress' },
+      lualine_z = { 'searchcount', 'location' },
     },
-    lualine_c = { { 'filename', path = 1 } },
-    lualine_x = { 'lsp_status', { 'filetype', colored = false } },
-    lualine_y = { 'progress' },
-    lualine_z = { 'searchcount', 'location' },
-  },
-  extensions = { 'neo-tree' },
-})
-require('mini.pairs').setup()
-require('mini.surround').setup()
-require('mini.ai').setup()
+    extensions = { 'neo-tree' },
+  })
+  require('mini.pairs').setup()
+  require('mini.surround').setup()
+  require('mini.ai').setup()
+end)
 
 local clue = require('mini.clue')
 clue.setup({
@@ -120,10 +126,11 @@ clue.setup({
     clue.gen_clues.windows(),
     clue.gen_clues.z(),
     { mode = 'n', keys = '<Leader>h', desc = '+git hunk' },
+    { mode = 'n', keys = '<Leader>f', desc = '+find' },
+    { mode = 'n', keys = '<Leader>s', desc = '+split' },
   },
 })
 
-require('fzf-lua').setup({ defaults = { file_icons = 'mini' } })
 require('fff').setup({
   -- jk (imap to <Esc>) drops to normal mode, where j/k move the selection.
   prompt_vim_mode = true,
@@ -151,28 +158,44 @@ require('neo-tree').setup({
     filtered_items = { hide_dotfiles = false, hide_gitignored = false },
   },
 })
-require('render-markdown').setup({})
-
-require('gitsigns').setup({
-  on_attach = function(buf)
-    local gs = require('gitsigns')
-    local function m(lhs, rhs, desc)
-      vim.keymap.set('n', lhs, rhs, { buffer = buf, desc = desc })
-    end
-    m(']h', function() gs.nav_hunk('next') end, 'Next hunk')
-    m('[h', function() gs.nav_hunk('prev') end, 'Previous hunk')
-    m('<leader>hs', gs.stage_hunk, 'Stage hunk')
-    m('<leader>hr', gs.reset_hunk, 'Reset hunk')
-    m('<leader>hp', gs.preview_hunk, 'Preview hunk')
-    m('<leader>hb', gs.blame_line, 'Blame line')
+-- Set up on the first markdown buffer; FileType is fired again so it attaches to it.
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'markdown',
+  once = true,
+  callback = function(ev)
+    require('render-markdown').setup({})
+    vim.api.nvim_exec_autocmds('FileType', { buffer = ev.buf, modeline = false })
   end,
 })
 
-require('blink.cmp').setup({
-  keymap = { preset = 'default' },
-  completion = { documentation = { auto_show = true } },
-  signature = { enabled = true },
-  fuzzy = { implementation = 'prefer_rust_with_warning' },
+vim.schedule(function()
+  require('gitsigns').setup({
+    on_attach = function(buf)
+      local gs = require('gitsigns')
+      local function m(lhs, rhs, desc)
+        vim.keymap.set('n', lhs, rhs, { buffer = buf, desc = desc })
+      end
+      m(']h', function() gs.nav_hunk('next') end, 'Next hunk')
+      m('[h', function() gs.nav_hunk('prev') end, 'Previous hunk')
+      m('<leader>hs', gs.stage_hunk, 'Stage hunk')
+      m('<leader>hr', gs.reset_hunk, 'Reset hunk')
+      m('<leader>hp', gs.preview_hunk, 'Preview hunk')
+      m('<leader>hb', gs.blame_line, 'Blame line')
+    end,
+  })
+end)
+
+-- Completion is only needed once typing starts.
+vim.api.nvim_create_autocmd({ 'InsertEnter', 'CmdlineEnter' }, {
+  once = true,
+  callback = function()
+    require('blink.cmp').setup({
+      keymap = { preset = 'default' },
+      completion = { documentation = { auto_show = true } },
+      signature = { enabled = true },
+      fuzzy = { implementation = 'prefer_rust_with_warning' },
+    })
+  end,
 })
 
 vim.lsp.config('*', { capabilities = require('blink.cmp').get_lsp_capabilities() })
@@ -190,47 +213,73 @@ vim.lsp.enable({
 })
 vim.diagnostic.config({ virtual_text = true, severity_sort = true })
 
-require('conform').setup({
-  formatters_by_ft = {
-    lua = { 'stylua' },
-    go = { 'gofmt' },
-    python = { 'ruff_format' },
-    sh = { 'shfmt' },
-    bash = { 'shfmt' },
-    terraform = { 'terraform_fmt' },
-    javascript = { 'prettierd' },
-    javascriptreact = { 'prettierd' },
-    typescript = { 'prettierd' },
-    typescriptreact = { 'prettierd' },
-    json = { 'prettierd' },
-    yaml = { 'prettierd' },
-    markdown = { 'prettierd' },
-  },
-  format_on_save = { timeout_ms = 1000, lsp_format = 'fallback' },
-})
+vim.schedule(function()
+  require('conform').setup({
+    formatters_by_ft = {
+      lua = { 'stylua' },
+      go = { 'gofmt' },
+      python = { 'ruff_format' },
+      sh = { 'shfmt' },
+      bash = { 'shfmt' },
+      terraform = { 'terraform_fmt' },
+      javascript = { 'prettierd' },
+      javascriptreact = { 'prettierd' },
+      typescript = { 'prettierd' },
+      typescriptreact = { 'prettierd' },
+      json = { 'prettierd' },
+      yaml = { 'prettierd' },
+      markdown = { 'prettierd' },
+    },
+    format_on_save = { timeout_ms = 1000, lsp_format = 'fallback' },
+  })
+end)
 
-require('nvim-treesitter').install({
-  'bash', 'json', 'toml', 'yaml', 'lua', 'vim', 'vimdoc', 'markdown',
-  'markdown_inline', 'go', 'rust', 'python', 'typescript', 'tsx', 'javascript', 'hcl', 'terraform',
-})
+vim.schedule(function()
+  require('nvim-treesitter').install({
+    'bash', 'json', 'toml', 'yaml', 'lua', 'vim', 'vimdoc', 'markdown',
+    'markdown_inline', 'go', 'rust', 'python', 'typescript', 'tsx', 'javascript', 'hcl', 'terraform',
+  })
+end)
 vim.treesitter.language.register('bash', 'zsh')
+-- A language's queries take ~50ms to compile the first time; scheduled, the file
+-- opens first and the highlighting follows.
 vim.api.nvim_create_autocmd('FileType', {
-  callback = function() pcall(vim.treesitter.start) end,
+  callback = function(ev)
+    vim.schedule(function()
+      if vim.api.nvim_buf_is_valid(ev.buf) then pcall(vim.treesitter.start, ev.buf) end
+    end)
+  end,
 })
 
 local map = vim.keymap.set
-local fzf = require('fzf-lua')
+-- fzf-lua costs ~15ms to require, so it loads on the first picker instead of at startup.
+local function fzf(picker)
+  return function()
+    local f = package.loaded['fzf-lua']
+    if not f then
+      f = require('fzf-lua')
+      f.setup({ defaults = { file_icons = 'mini' } })
+    end
+    f[picker]()
+  end
+end
 map('n', '<leader>e', '<cmd>Neotree toggle<cr>', { desc = 'File explorer' })
 local fff = require('fff')
+map('n', '<leader><leader>', fff.find_files, { desc = 'Find files' })
 map('n', '<leader>ff', fff.find_files, { desc = 'Find files' })
 map('n', '<leader>p', fff.find_files, { desc = 'Files' })
-map('n', '<leader>/', fzf.live_grep, { desc = 'Grep' })
-map('n', '<leader>b', fzf.buffers, { desc = 'Buffers' })
-map('n', '<leader>s', fzf.lsp_document_symbols, { desc = 'Symbols' })
-map('n', '<leader>d', fzf.diagnostics_document, { desc = 'Diagnostics' })
-map('n', 'gd', fzf.lsp_definitions, { desc = 'Definitions' })
-map('n', '<leader>-', '<cmd>split<cr>', { desc = 'Horizontal split' })
-map('n', '<leader>|', '<cmd>vsplit<cr>', { desc = 'Vertical split' })
+map('n', '<leader>/', fzf('live_grep'), { desc = 'Grep' })
+map('n', '<leader>fg', fzf('live_grep'), { desc = 'Grep' })
+map('n', '<leader>fw', fzf('grep_cword'), { desc = 'Grep word under cursor' })
+map('x', '<leader>fw', fzf('grep_visual'), { desc = 'Grep selection' })
+map('n', '<leader>fr', fzf('resume'), { desc = 'Resume last picker' })
+map('n', '<leader>fo', fzf('oldfiles'), { desc = 'Recent files' })
+map('n', '<leader>b', fzf('buffers'), { desc = 'Buffers' })
+map('n', '<leader>fs', fzf('lsp_document_symbols'), { desc = 'Symbols' })
+map('n', '<leader>d', fzf('diagnostics_document'), { desc = 'Diagnostics' })
+map('n', 'gd', fzf('lsp_definitions'), { desc = 'Definitions' })
+map('n', '<leader>sh', '<cmd>split<cr>', { desc = 'Horizontal split' })
+map('n', '<leader>sv', '<cmd>vsplit<cr>', { desc = 'Vertical split' })
 for _, k in ipairs({ 'h', 'j', 'k', 'l' }) do
   map('n', '<C-' .. k .. '>', '<C-w>' .. k, { desc = 'Window ' .. k })
 end

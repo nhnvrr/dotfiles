@@ -33,7 +33,16 @@ function _cached_init {
   source "$cache"
 }
 
-fpath=(/opt/homebrew/share/zsh/site-functions /opt/homebrew/share/zsh-completions "$HOME/.config/zsh/functions" $fpath)
+# kubectl's completion is a `#compdef` file: kept in fpath, zsh autoloads it on
+# the first tab instead of sourcing it in every shell. A new file only shows up
+# after the dump is rebuilt, so writing it drops the dump.
+_kubectl_comp="$HOME/.cache/zsh/completions/_kubectl"
+if (( $+commands[kubectl] )) && [[ ! -s $_kubectl_comp || $commands[kubectl] -nt $_kubectl_comp ]]; then
+  mkdir -p "${_kubectl_comp:h}"
+  kubectl completion zsh >| "$_kubectl_comp" && rm -f "$HOME/.cache/zsh/zcompdump"
+fi
+unset _kubectl_comp
+fpath=(/opt/homebrew/share/zsh/site-functions /opt/homebrew/share/zsh-completions "$HOME/.config/zsh/functions" "$HOME/.cache/zsh/completions" $fpath)
 autoload -Uz compinit
 # -C skips the security scan of every fpath dir (~100ms); the dump is rebuilt
 # once a day. (N.mh+24) matches only when the dump exists and is older than
@@ -57,9 +66,7 @@ zstyle ':completion:*' cache-path "$HOME/.cache/zsh/zcompcache"
 # aws ships a bash completer and nothing else.
 autoload -Uz bashcompinit && bashcompinit
 (( $+commands[aws_completer] )) && complete -C aws_completer aws
-# kubectl comes from Docker Desktop and terraform from mise: neither drops a
-# file in site-functions, so they register here.
-(( $+commands[kubectl] )) && _cached_init kubectl kubectl completion zsh
+# terraform comes from mise and drops nothing in site-functions, so it registers here.
 (( $+commands[terraform] )) && complete -o nospace -C terraform terraform
 
 autoload -Uz "$HOME/.config/zsh/functions"/*(:t) 2>/dev/null
@@ -150,7 +157,7 @@ export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border=rounded --color=
 export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always --line-range :200 {}'"
 export FZF_ALT_C_OPTS="--preview 'ls -1 {}'"
 export FZF_CTRL_R_OPTS='--exact'
-source <(fzf --zsh)
+_cached_init fzf fzf --zsh
 
 # --- nvm --------------------------------------------------------------------
 # nvm.sh costs ~60ms to source, so it is not sourced here. zshenv already put
@@ -186,7 +193,8 @@ add-zsh-hook chpwd _nvm_auto
 # Shims, not the hook: the hook runs `mise hook-env` on every prompt (~30ms).
 # Versions still switch per directory; `[env]` in a mise.toml is not loaded.
 _cached_init mise mise activate zsh --shims
-_cached_init starship starship init zsh --print-full-init
+# The stock init forks starship once more for PROMPT2; it is static, so it is baked in.
+_cached_init starship eval "starship init zsh --print-full-init | sed 's/^PROMPT2=.*/PROMPT2=\"%F{8}∙%f \"/'"
 
 # Transient prompt: once a command runs, its prompt collapses to ❯ in the
 # scrollback. Starship sets PROMPT once at init, so it is restored per prompt.
@@ -221,3 +229,8 @@ ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 
 # Strictly last: it wraps the widgets that exist when it loads.
 source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+# The following lines have been added by Docker Desktop to enable Docker CLI completions.
+fpath=(/Users/nhnvrr/.docker/completions $fpath)
+autoload -Uz compinit
+(( ${+_comps[docker]} )) || compinit
+# End of Docker CLI completions

@@ -33,16 +33,14 @@ ensure_brew() {
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
   if [[ -x "/opt/homebrew/bin/brew" ]]; then
     BREW_BIN="/opt/homebrew/bin/brew"
-  elif [[ -x "/usr/local/bin/brew" ]]; then
-    BREW_BIN="/usr/local/bin/brew"
   else
     echo "Homebrew installation failed: brew not found on PATH."
     exit 1
   fi
 }
 
-link_file() {
-  local src="$1" dst="$2"
+link_file() { # link_file <src> <dst> [backup dir, default: next to dst]
+  local src="$1" dst="$2" backup_dir="${3:-$(dirname "$2")}"
   mkdir -p "$(dirname "${dst}")"
   # A linked parent (an old ~/.config/<app> -> repo) makes dst the repo file
   # itself: the backup would move it away and the link would point at itself.
@@ -52,7 +50,8 @@ link_file() {
   fi
   if [[ -e "${dst}" && ! -L "${dst}" ]]; then
     local backup
-    backup="${dst}.bak.$(date +%Y%m%d-%H%M%S)"
+    mkdir -p "${backup_dir}"
+    backup="${backup_dir}/$(basename "${dst}").bak.$(date +%Y%m%d-%H%M%S)"
     mv "${dst}" "${backup}"
     echo "  backed up ${dst} → ${backup}"
   fi
@@ -91,10 +90,10 @@ SSH_KEY="${HOME}/.ssh/id_ed25519"
 SSH_PUB="${SSH_KEY}.pub"
 
 if [[ ! -f "${SSH_KEY}" ]]; then
-  echo "Generating SSH key (ed25519)..."
+  echo "Generating SSH key (ed25519); choose a passphrase, the Keychain remembers it..."
   mkdir -p "${HOME}/.ssh" && chmod 700 "${HOME}/.ssh"
   SSH_COMMENT="$(git config --get user.email || true)"
-  ssh-keygen -t ed25519 -C "${SSH_COMMENT:-$(whoami)@$(hostname -s)}" -f "${SSH_KEY}" -N ""
+  ssh-keygen -t ed25519 -C "${SSH_COMMENT:-$(whoami)@$(hostname -s)}" -f "${SSH_KEY}"
 
   if command -v pbcopy >/dev/null 2>&1; then
     pbcopy <"${SSH_PUB}"
@@ -124,6 +123,9 @@ if command -v gh >/dev/null 2>&1 && ! gh auth status >/dev/null 2>&1; then
   echo "  → Run 'gh auth login' to authenticate with GitHub."
 fi
 
+# core.editor beats $EDITOR, so a stale `vi` there would keep git off nvim.
+git config --global core.editor nvim
+
 echo "Preparing Go workspace..."
 mkdir -p "${HOME}/Develop/go/bin"
 
@@ -139,19 +141,26 @@ link_file "${CONFIG_DIR}/ghostty" "${HOME}/.config/ghostty"
 VSCODE_USER="${HOME}/Library/Application Support/Code/User"
 link_file "${CONFIG_DIR}/vscode/settings.json" "${VSCODE_USER}/settings.json"
 link_file "${CONFIG_DIR}/vscode/keybindings.json" "${VSCODE_USER}/keybindings.json"
-link_file "${CONFIG_DIR}/vim/vimrc" "${HOME}/.vim/vimrc"
-link_file "${CONFIG_DIR}/vim/colors" "${HOME}/.vim/colors"
 link_file "${CONFIG_DIR}/nvim" "${HOME}/.config/nvim"
 link_file "${CONFIG_DIR}/hammerspoon/init.lua" "${HOME}/.hammerspoon/init.lua"
 link_file "${CONFIG_DIR}/mise/config.toml" "${HOME}/.config/mise/config.toml"
 link_file "${CONFIG_DIR}/btop/btop.conf" "${HOME}/.config/btop/btop.conf"
-link_file "${CONFIG_DIR}/tmux/tmux.conf" "${HOME}/.config/tmux/tmux.conf"
 # Not the whole dir: pgcli writes its history and log into ~/.config/pgcli.
 link_file "${CONFIG_DIR}/pgcli/config" "${HOME}/.config/pgcli/config"
 link_file "${CONFIG_DIR}/pgcli/config-light" "${HOME}/.config/pgcli/config-light"
 link_file "${CONFIG_DIR}/lazygit/config.yml" "${HOME}/.config/lazygit/config.yml"
 link_file "${CONFIG_DIR}/claude/base/statusline.sh" "${HOME}/.claude/statusline.sh"
-mkdir -p "${HOME}/.local/state/tmux"
+link_file "${CONFIG_DIR}/claude/base/CLAUDE.md" "${HOME}/.claude/CLAUDE.md"
+link_file "${CONFIG_DIR}/claude/base/commands/pr.md" "${HOME}/.claude/commands/pr.md"
+# Not rex (`rex skill setup` owns that one) nor iso-diagram (its live copy has
+# private examples). Backups go outside skills/: a copy left there loads twice.
+for skill in codex codex-review feature-spec new-plan ticket-implement ticket-start; do
+  link_file "${CONFIG_DIR}/claude/base/skills/${skill}" "${HOME}/.claude/skills/${skill}" "${HOME}/.claude/backups/skills"
+done
+link_file "${CONFIG_DIR}/claude/base/skills/codex-review/scripts/codex-review" "${HOME}/.local/bin/codex-review"
+link_file "${CONFIG_DIR}/claude/base/skills/rex/scripts/rex-wt" "${HOME}/.local/bin/rex-wt"
+link_file "${CONFIG_DIR}/claude/base/skills/rex/scripts/rex-split" "${HOME}/.local/bin/rex-split"
+link_file "${CONFIG_DIR}/claude/base/skills/ticket-implement/scripts/ticket-run" "${HOME}/.local/bin/ticket-run"
 mkdir -p "${HOME}/.local/state/redis"
 if [[ -f "${CONFIG_DIR}/gh/config.yml" ]]; then
   link_file "${CONFIG_DIR}/gh/config.yml" "${HOME}/.config/gh/config.yml"
@@ -192,14 +201,22 @@ defaults write com.apple.dock autohide -bool false
 defaults write com.apple.dock magnification -bool false
 defaults write com.apple.dock show-recents -bool false
 # Less GPU work: no translucency, Liquid Glass slightly tinted, Low Power Mode
-# on battery and on AC.
+# on battery only.
 # This domain is TCC-protected: without Full Disk Access for the terminal the
 # write fails, and under set -e that would end the install.
 if ! defaults write com.apple.universalaccess reduceTransparency -bool true 2>/dev/null; then
   echo "  skipped Reduce Transparency: give the terminal Full Disk Access, or turn it on in Accessibility > Display"
 fi
 defaults write NSGlobalDomain NSGlassTintAmount -float 0.18
-sudo pmset -a lowpowermode 1
+# -c 0 is explicit: an earlier -a 1 left AC on, and -b alone would not undo it.
+sudo pmset -b lowpowermode 1
+sudo pmset -c lowpowermode 0
+sudo pmset -c displaysleep 15
+
+echo "Turning on the firewall (stealth mode)..."
+FIREWALL=/usr/libexec/ApplicationFirewall/socketfilterfw
+sudo "${FIREWALL}" --setglobalstate on >/dev/null
+sudo "${FIREWALL}" --setstealthmode on >/dev/null
 
 dock_url() { # file URL with spaces escaped; the Dock ignores entries with raw spaces
   printf 'file://%s/' "${1// /%20}"
@@ -244,6 +261,19 @@ if command -v duti >/dev/null 2>&1 && open -Ra "Visual Studio Code" 2>/dev/null;
       || echo "  → .${ext}: no app has registered this extension yet; open one in VS Code and rerun."
   done
 fi
+echo "Capping Docker Desktop's VM..."
+# Docker writes this file on first launch and reads it only on start: a fresh
+# machine needs Docker opened once and this rerun.
+DOCKER_SETTINGS="${HOME}/Library/Group Containers/group.com.docker/settings-store.json"
+if [[ -f "${DOCKER_SETTINGS}" ]] && command -v jq >/dev/null 2>&1; then
+  DOCKER_TMP="$(mktemp)"
+  jq '.Cpus = 4 | .MemoryMiB = 3072 | .DiskSizeMiB = 65536' "${DOCKER_SETTINGS}" >"${DOCKER_TMP}"
+  cat "${DOCKER_TMP}" >"${DOCKER_SETTINGS}"
+  rm -f "${DOCKER_TMP}"
+else
+  echo "  skipped Docker limits: open Docker Desktop once, then rerun"
+fi
+
 REX_DOMAIN="com.superlogical.rex"
 # Mate for Rex's own chrome and terminal; the ids are what dark/lightThemeID point at.
 defaults write "${REX_DOMAIN}" Workspace.customThemes -string "$(cat "${CONFIG_DIR}/rex/themes.json")"

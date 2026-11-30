@@ -6,6 +6,8 @@
 
 No `git add`, `git push`, `git reset` either, or anything that moves the index or the history, unless explicitly and specifically asked for.
 
+**Always ask at the end of a plan or a ticket.** When the implementation of a plan or a ticket is done (checks green, review finished), close by asking two separate questions: do you want me to commit? do you want me to push and open the PR? Never do either without a yes, and never stay silent about them. A yes covers that change only, not the next one. When the answer is yes to the PR, open it with `gh` using the title and body below.
+
 ### Closing a finished task
 
 Every time a task is finished — and always at the end of implementing a plan — close the reply with three things, ready to copy, in this order:
@@ -46,7 +48,7 @@ They are two artefacts for two readers, and writing one and reusing it wastes th
 
 Neither carries ticket ids, branch names, or "fix bug" / "small fixes". If the honest title needs an "and", the branch has two logical changes — say so instead of smuggling both into one line.
 
-The command form is for copying, **not** a licence to run it: the rule above still holds. Never execute `git commit` — hand over the block and let the user paste it. The PR is opened by hand too.
+The command form is for copying, **not** a licence to run it: the rule above still holds. Never execute `git commit` or open the PR on your own — hand over the blocks, then ask (see *Always ask at the end of a plan or a ticket*).
 
 Do not emit the body twice — once inside the fence and once again rendered as reply prose. One fenced copy is the deliverable.
 

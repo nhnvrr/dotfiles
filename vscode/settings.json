@@ -17,9 +17,9 @@
   "editor.wordWrap": "off",
   "editor.lineNumbers": "on",
   "editor.stickyScroll.enabled": false,
-  "editor.cursorBlinking": "expand",
+  "editor.cursorBlinking": "solid",
   "editor.cursorStyle": "line-thin",
-  "editor.cursorSmoothCaretAnimation": "on",
+  "editor.cursorSmoothCaretAnimation": "off",
   "editor.formatOnSave": true,
   "editor.formatOnPaste": true,
   "editor.renderWhitespace": "none",
@@ -63,7 +63,21 @@
   "terminal.integrated.shellIntegration.enabled": true,
   "terminal.integrated.initialHint": false,
   "git.enableSmartCommit": true,
-  "git.autofetch": true,
+  "git.autofetch": false,
+  "files.watcherExclude": {
+    "**/.turbo/**": true,
+    "**/.next/**": true,
+    "**/dist/**": true,
+    "**/.cache/**": true,
+    "**/coverage/**": true,
+  },
+  "search.exclude": {
+    "**/.turbo": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/.cache": true,
+    "**/coverage": true,
+  },
   "js/ts.updateImportsOnFileMove.enabled": "always",
   "prettier.printWidth": 100,
   "prettier.useTabs": false,
@@ -287,10 +301,11 @@
   "workbench.editor.enablePreview": false,
   "editor.minimap.enabled": false,
   "claudeCode.hideOnboarding": true,
-  "workbench.activityBar.compact": true,
   "window.autoDetectColorScheme": true,
   "[markdown]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
-  "workbench.preferredLightColorTheme": "Dark 2026"
+  "workbench.preferredLightColorTheme": "Dark 2026",
+  "workbench.sideBar.location": "right",
+  "workbench.activityBar.location": "top"
 }

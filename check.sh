@@ -17,7 +17,8 @@ check() { # check <label> <command...>: passes when the command exits 0
 
 linked() { # linked <repo path> <destination>: destination must point into the repo
   local dst="$2"
-  if [[ -L "$dst" && "$(readlink "$dst")" == "$DIR/$1" ]]; then ok "$dst"
+  if [[ -L "$dst" && ! -e "$dst" ]]; then bad "$dst is a broken link"
+  elif [[ -L "$dst" && "$(readlink "$dst")" == "$DIR/$1" ]]; then ok "$dst"
   elif [[ -e "$dst" ]]; then bad "$dst is not a link into the repo"
   else bad "$dst missing"; fi
 }
@@ -31,7 +32,6 @@ for f in "$DIR"/zsh/functions/*; do check "zsh/functions/$(basename "$f")" zsh -
 check "starship/starship.toml" env STARSHIP_CONFIG="$DIR/starship/starship.toml" starship print-config
 # The cask puts no `ghostty` on PATH; the binary inside the bundle has the CLI.
 check "ghostty/config"        /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config --config-file="$DIR/ghostty/config"
-check "tmux/tmux.conf"        tmux -f "$DIR/tmux/tmux.conf" -L check start-server \; kill-server
 PGCLI_PY=$(brew --prefix pgcli 2>/dev/null)/libexec/bin/python
 if [[ -x "$PGCLI_PY" ]]; then
   # Builds both stylers pgcli builds at start; a bad colour value crashes there.
@@ -75,15 +75,38 @@ linked starship/starship.toml   "$HOME/.config/starship.toml"
 linked ghostty                  "$HOME/.config/ghostty"
 linked vscode/settings.json     "$HOME/Library/Application Support/Code/User/settings.json"
 linked vscode/keybindings.json  "$HOME/Library/Application Support/Code/User/keybindings.json"
-linked vim/vimrc                "$HOME/.vim/vimrc"
-linked vim/colors               "$HOME/.vim/colors"
 linked nvim                     "$HOME/.config/nvim"
 linked mise/config.toml         "$HOME/.config/mise/config.toml"
-linked tmux/tmux.conf           "$HOME/.config/tmux/tmux.conf"
 linked pgcli/config             "$HOME/.config/pgcli/config"
 linked pgcli/config-light       "$HOME/.config/pgcli/config-light"
 linked lazygit/config.yml       "$HOME/.config/lazygit/config.yml"
 linked claude/base/statusline.sh "$HOME/.claude/statusline.sh"
+linked claude/base/CLAUDE.md    "$HOME/.claude/CLAUDE.md"
+linked claude/base/commands/pr.md "$HOME/.claude/commands/pr.md"
+for skill in codex codex-review feature-spec new-plan ticket-implement ticket-start; do
+  linked "claude/base/skills/$skill" "$HOME/.claude/skills/$skill"
+done
+linked claude/base/skills/codex-review/scripts/codex-review   "$HOME/.local/bin/codex-review"
+linked claude/base/skills/rex/scripts/rex-wt                  "$HOME/.local/bin/rex-wt"
+linked claude/base/skills/rex/scripts/rex-split               "$HOME/.local/bin/rex-split"
+linked claude/base/skills/ticket-implement/scripts/ticket-run "$HOME/.local/bin/ticket-run"
+linked hammerspoon/init.lua     "$HOME/.hammerspoon/init.lua"
+linked btop/btop.conf           "$HOME/.config/btop/btop.conf"
+linked gh/config.yml            "$HOME/.config/gh/config.yml"
+linked rex/shortcuts.json       "$HOME/Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json"
+
+echo "Security"
+check "FileVault on"          sh -c 'fdesetup status | grep -q "FileVault is On"'
+check "firewall on"           sh -c '/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate | grep -q enabled'
+check "firewall stealth mode" sh -c '/usr/libexec/ApplicationFirewall/socketfilterfw --getstealthmode | grep -q "is on"'
+check "Gatekeeper on"         sh -c 'spctl --status | grep -q "assessments enabled"'
+check "SIP on"                sh -c 'csrutil status | grep -q "enabled\."'
+if [[ -f "$HOME/.ssh/id_ed25519" ]]; then
+  # Reading the key with an empty passphrase must fail.
+  check "SSH key has a passphrase" sh -c '! ssh-keygen -y -P "" -f "$HOME/.ssh/id_ed25519"'
+else
+  skip "no ~/.ssh/id_ed25519"
+fi
 
 echo
 if (( fail == 0 )); then echo "all good"; else echo "$fail failure(s)"; fi

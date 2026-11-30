@@ -1,6 +1,6 @@
 # dotfiles
 
-macOS. Chrome, Ghostty, zsh, vim, nvim, VS Code, TablePlus. Nothing else is configured here.
+macOS. Ghostty, Rex, zsh, nvim, VS Code, Hammerspoon, mise, pgcli, lazygit, btop and Claude Code. Chrome and TablePlus are installed, not configured.
 
 ## Install
 
@@ -17,7 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/nhnvrr/dotfiles/main/bootstrap.sh |
 ./check.sh                # validates configs and symlinks without changing anything
 ```
 
-Idempotent. It installs Homebrew and applies the [`Brewfile`](./Brewfile), installs the runtimes pinned in [`mise/config.toml`](./mise/config.toml) and node 24 through nvm, generates an `ed25519` SSH key and registers it with the Keychain, symlinks the files listed below, applies a few macOS defaults (key repeat, Finder, screenshots, reduced transparency, tinted glass and Low Power Mode, the Dock reset to factory defaults) and makes zsh the login shell.
+Idempotent. It installs Homebrew and applies the [`Brewfile`](./Brewfile), installs the runtimes pinned in [`mise/config.toml`](./mise/config.toml) and node 24 through nvm, generates a passphrase-protected `ed25519` SSH key and registers it with the Keychain, symlinks the files listed below, applies a few macOS defaults (key repeat, Finder, screenshots, reduced transparency, tinted glass, Low Power Mode on battery, the display sleeping after 15 minutes on AC, the Dock reset to factory defaults), caps Docker Desktop at 4 CPUs, 3 GB of RAM and 64 GB of disk, turns on the firewall in stealth mode and makes zsh the login shell. `./check.sh` also reports FileVault, firewall, Gatekeeper, SIP and whether the SSH key has a passphrase.
 
 Then, by hand:
 
@@ -28,6 +28,10 @@ Then, by hand:
 5. **Open Hammerspoon once** and grant it Accessibility in *System Settings > Privacy & Security*; without it cmd+§ does nothing.
 6. **Reduce Transparency**, only if `install.sh` printed `skipped Reduce Transparency`: turn it on in *System Settings > Accessibility > Display*. macOS blocks that write unless the terminal has Full Disk Access.
 7. **Open Tailscale and log in** from its menu bar icon; the login cannot be scripted without an auth key.
+8. **A key made before the passphrase rule** (`check.sh` fails `SSH key has a passphrase`): `ssh-keygen -p -f ~/.ssh/id_ed25519`, then `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`.
+9. **Docker limits**, only if `install.sh` printed `skipped Docker limits`: open Docker Desktop once and rerun `./install.sh`. Docker creates its settings file on first launch.
+10. **Keep code out of Spotlight**: *System Settings > Spotlight > Search Privacy*, add `~/Develop`, `~/Side` and `~/Work`. Every `pnpm install` otherwise hands the indexer thousands of files; macOS does not allow scripting that list.
+11. **Chrome Memory Saver**: turn it on in `chrome://settings/performance`. Chrome rewrites its own preferences, so nothing here sets it.
 
 ## The stack
 
@@ -35,8 +39,7 @@ Then, by hand:
 | --------- | -------------------------------------------------------------------------------------- | ---------------------------------------- |
 | Browser   | Chrome                                                                                 | —                                        |
 | Editor    | VS Code, default theme; settings and keybindings linked, extensions in the Brewfile   | [`vscode/`](./vscode)                    |
-| Quick edits | vim, no plugins; colours from the terminal palette; `$EDITOR`                  | [`vim/`](./vim)                          |
-| Editor (terminal) | nvim — fzf-lua, nvim-tree, treesitter, mini (icons, statusline, clue), gitsigns, native LSP + blink.cmp, conform; servers in the Brewfile; Mate through `vim/colors/mate.vim` (shared with vim, ANSI slots only), plugins pinned in the lockfile | [`nvim/`](./nvim)                        |
+| Editor (terminal) | nvim, also `$EDITOR` — leader is space; fff for files (`space space`), fzf-lua + ripgrep for grep (`space /`), loaded on first use; neo-tree, treesitter, lualine, mini (icons, clue), gitsigns, native LSP + blink.cmp, conform; servers in the Brewfile; Mate through `nvim/colors/mate.vim` (ANSI slots only), plugins pinned in the lockfile | [`nvim/`](./nvim)                        |
 | Terminal  | Ghostty — tabs and splits are its own                                                 | [`ghostty/config`](./ghostty/config)     |
 | Agents    | Rex — one session per worktree; Mate themes ([`rex/themes.json`](./rex/themes.json)), font and layout written to its preferences by `install.sh`, shortcuts linked. The app itself is a manual install, no cask | [`rex/`](./rex)                          |
 | Dock      | always visible, no magnification, no recent apps; the app and folder list is rebuilt from scratch by `install.sh`, so anything pinned by hand is dropped on the next run | [`install.sh`](./install.sh)             |
@@ -47,7 +50,7 @@ Then, by hand:
 | Questions | `? <question>` — one-off, read-only Claude                                              | [`zsh/functions/ask`](./zsh/functions/ask) |
 | Claude Code | one config dir per workspace (`~/Work`, `~/Side`, `~/Orange`), seeded from `claude/base/`; custom status line: model, dir + branch, cost, lines, rate limits | [`claude/`](./claude) |
 
-**Colours.** One palette, Mate 🧉, in [`ghostty/themes/`](./ghostty/themes) — dark and light. The terminal switches on its own, apart from macOS: `mate` toggles it from the shell ([`zsh/functions/mate`](./zsh/functions/mate)), `mate dark` / `mate light` force a side. It writes the theme to the git-ignored `ghostty/mode.local` and reloads Ghostty; every terminal app follows the terminal's colours — the prompts, vim, nvim, fzf, tmux, btop, bat, lazygit, pgcli and the Claude Code status line are configured with ANSI slots only, never hex. pgcli is the one that needs two files: its menu surface and dim differ per mode, so a `pgcli` shell function passes `--pgclirc config-light` when Ghostty is on Mate light. The palette lives only in Ghostty: Rex is the exception: it has no ANSI-slot mode, so `rex/themes.json` carries its own copy of both palettes. VS Code and TablePlus use their own default themes.
+**Colours.** One palette, Mate 🧉, in [`ghostty/themes/`](./ghostty/themes) — dark and light. The terminal switches on its own, apart from macOS: `mate` toggles it from the shell ([`zsh/functions/mate`](./zsh/functions/mate)), `mate dark` / `mate light` force a side. It writes the theme to the git-ignored `ghostty/mode.local` and reloads Ghostty; every terminal app follows the terminal's colours — the prompts, nvim, fzf, btop, bat, lazygit, pgcli and the Claude Code status line are configured with ANSI slots only, never hex. pgcli is the one that needs two files: its menu surface and dim differ per mode, so a `pgcli` shell function passes `--pgclirc config-light` when Ghostty is on Mate light. The palette lives only in Ghostty: Rex is the exception: it has no ANSI-slot mode, so `rex/themes.json` carries its own copy of both palettes. VS Code and TablePlus use their own default themes.
 
 
 ## Managed files
@@ -65,10 +68,15 @@ Then, by hand:
 | `btop/btop.conf`     | `~/.config/btop/btop.conf`       |
 | `gh/config.yml`      | `~/.config/gh/config.yml`        |
 | `claude/base/statusline.sh` | `~/.claude/statusline.sh`  |
+| `claude/base/CLAUDE.md`, `commands/pr.md` | `~/.claude/` |
+| `claude/base/skills/<skill>` | `~/.claude/skills/` — all but `rex` (owned by `rex skill setup`) and `iso-diagram` |
+| skill scripts (`rex-wt`, `rex-split`, `ticket-run`, `codex-review`) | `~/.local/bin/` |
+| `hammerspoon/init.lua` | `~/.hammerspoon/init.lua`      |
+| `rex/shortcuts.json` | `~/Library/Application Support/com.superlogical.rex/Shortcuts/` |
 | `pgcli/config`, `pgcli/config-light` | `~/.config/pgcli/` (files, not the dir) |
 | `lazygit/config.yml` | `~/.config/lazygit/config.yml`   |
 
-`link_file` moves any pre-existing regular file to `<dst>.bak.<timestamp>` first.
+`link_file` moves any pre-existing regular file to `<dst>.bak.<timestamp>` first; skills go to `~/.claude/backups/skills/` instead, since a copy left in `skills/` would load twice. `~/.claude/settings.json` is not linked: the live one carries per-machine plugins and auto-mode context.
 
 ## Claude Code workspaces
 
@@ -94,7 +102,7 @@ cd ~/Orange && claude    # then /login and /status
 ```
 
 It copies [`claude/base/`](./claude/base) (the generic rules, `new-plan`,
-`pr`, `codex`, `herdr`, `rex`, the status line) and never overwrites what is
+`pr`, `codex`, `rex`, the status line) and never overwrites what is
 already there. Everything workspace-specific (its `CLAUDE.md` context, MCP
 servers, plugins, extra skills) is added by hand inside `.claude-config/`
 and stays out of this repo: it is public. Each config dir needs its own
@@ -114,9 +122,10 @@ ticket:
 | `ticket-start` | the spec session | `rex-wt new --plan`: worktree and Rex session named after the ticket, Claude in plan mode on `/ticket-implement` |
 | `ticket-implement` | the ticket session | plan, implement in auto mode, tests in a `tests` tab, `codex-review` loop in a `codex-review` tab, report in `~/Documents/code-reviews/` |
 
-These, `codex-review` and `rex` are symlinked from `claude/base/skills/` into
-`~/.claude/skills/` and each workspace's `skills/`, and their scripts
-(`rex-wt`, `rex-split`, `ticket-run`, `codex-review`) into `~/.local/bin`.
+These and `codex-review` are symlinked by `install.sh` from `claude/base/skills/`
+into `~/.claude/skills/`, and their scripts (`rex-wt`, `rex-split`, `ticket-run`,
+`codex-review`) into `~/.local/bin`; each workspace's `skills/` is seeded by
+`workspace-init.sh`.
 
 **Not managed:** Chrome and TablePlus keep settings the apps rewrite. `~/.aws/config` and `~/.pgpass` hold secrets and this repo is public — write them by hand (`chmod 600 ~/.pgpass`).
 
@@ -134,7 +143,7 @@ defaults write NSGlobalDomain KeyRepeat -int 2                       # 30 ms bet
 
 ## Traps
 
-- **Git is not managed here.** `~/.gitconfig`, `~/.config/git/ignore` and `allowed_signers` are per-machine files, written by hand. Same caveat for VS Code: a setting changed in the UI edits `vscode/settings.json`, and Settings Sync, if left on, syncs that same file.
+- **Git is not managed here.** `~/.gitconfig`, `~/.config/git/ignore` and `allowed_signers` are per-machine files, written by hand; `install.sh` only sets `core.editor = nvim` in it. Same caveat for VS Code: a setting changed in the UI edits `vscode/settings.json`, and Settings Sync, if left on, syncs that same file.
 - **`brew bundle cleanup` uninstalls anything not in the Brewfile.** Deleting a line is how you uninstall.
 - **`.zshrc` has a load order.** The cursor-shape widgets go before `starship init` (it wraps them), `mise activate` goes after the PATH is final (it prepends), the transient prompt goes right after `starship init` (it saves starship's `PROMPT`), `fzf-tab` goes after `compinit` and before `zsh-autosuggestions`, and `zsh-syntax-highlighting` goes last of all (it only highlights widgets that already exist).
 - **nvm is loaded lazily.** `zshenv` puts the `default` node on `$PATH` by reading `~/.nvm/alias/default`; `nvm.sh` itself (about 60 ms) is sourced the first time `nvm`, `node`, `npm` or `npx` run, or on `cd` into a directory with a `.nvmrc`. Non-interactive shells only ever see the default version.

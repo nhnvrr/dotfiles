@@ -2,7 +2,7 @@
 #
 # The $PATH order set below does NOT survive as-is: macOS ships /etc/zprofile,
 # which runs path_helper after this file and hoists /usr/bin and /bin to the
-# front. That is why mise is activated at the END of .zshrc instead of here.
+# front. That is why mise is activated in .zshrc instead of here.
 
 export HOMEBREW_PREFIX=/opt/homebrew
 export HOMEBREW_CELLAR=/opt/homebrew/Cellar
@@ -10,8 +10,8 @@ export HOMEBREW_REPOSITORY=/opt/homebrew
 export INFOPATH="/opt/homebrew/share/info${INFOPATH:+:$INFOPATH}"
 
 export LANG=en_US.UTF-8
-export EDITOR=vim
-export VISUAL=vim
+export EDITOR=nvim
+export VISUAL=nvim
 
 export GOPATH="$HOME/Develop/go"
 export GOPRIVATE=github.com/nhnvrr
@@ -20,6 +20,8 @@ export PNPM_HOME="$HOME/Library/pnpm"
 export AWS_PAGER=""
 export AWS_RETRY_MODE=standard
 export AWS_MAX_ATTEMPTS=3
+
+export HOMEBREW_NO_ANALYTICS=1
 
 export REDISCLI_HISTFILE="$HOME/.local/state/redis/history"
 export BAT_THEME=ansi
@@ -33,11 +35,9 @@ path=(
   /opt/homebrew/bin
   /opt/homebrew/sbin
   /opt/homebrew/opt/libpq/bin
-  "$HOME/.bun/bin"
   "$HOME/.local/bin"
   "$PNPM_HOME/bin"
   "$HOME/.docker/bin"
-  /usr/local/bin
   $path
 )
 

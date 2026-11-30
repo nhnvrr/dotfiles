@@ -29,7 +29,7 @@ All lowercase, kebab-case, no brackets, no colons, no spaces — the names must 
 
 Typical values in this setup: `side`, `vesto-workflows`, `dotfiles`, `foundations`, `claude`.
 
-**`<module>`** — the subsystem the plan touches: `goals`, `rebalancer`, `statusline`, `nvim`, `tmux`, `api`, `prisma`. Infer it from the files and directories in play. Only ask if it is genuinely ambiguous, and when you do, ask with a concrete proposal already loaded ("¿`goals` o `kpi`?") rather than an open question.
+**`<module>`** — the subsystem the plan touches: `goals`, `rebalancer`, `statusline`, `nvim`, `zsh`, `api`, `prisma`. Infer it from the files and directories in play. Only ask if it is genuinely ambiguous, and when you do, ask with a concrete proposal already loaded ("¿`goals` o `kpi`?") rather than an open question.
 
 **`<short-description>`** — 3 to 5 words in kebab-case describing the actual change.
 

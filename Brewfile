@@ -59,8 +59,6 @@ cask "slack"
 brew "yt-dlp"
 brew "ffmpeg"
 brew "btop"
-brew "tmux"
-brew "fastfetch"
 
 # VS Code extensions: brew bundle installs them with `code --install-extension`.
 vscode "amazonwebservices.aws-toolkit-vscode"
